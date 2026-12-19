@@ -3042,7 +3042,8 @@ window.exportJoueursExcel = async function(){
             
             filtered.sort((a,b) => a.nom.localeCompare(b.nom));
             
-            document.getElementById('joueursCount').textContent = filtered.length;
+            const nbInactifs = filtered.filter(j => j.actif === false).length;
+            document.getElementById('joueursCount').textContent = filtered.length + (nbInactifs ? ' dont ' + nbInactifs + ' inactif' + (nbInactifs > 1 ? 's' : '') : '');
             
             const tbody = document.getElementById('joueursAdminBody');
             tbody.innerHTML = filtered.map(j => {
@@ -3072,8 +3073,12 @@ window.exportJoueursExcel = async function(){
                     rowStyle = 'background:linear-gradient(90deg,rgba(40,167,69,0.1) 0%,rgba(204,0,0,0.05) 100%)';
                 }
                 
+                // Joueur inactif (lâché, blessé) : ligne grise et étiquette « Inactif ».
+                // Le statut se change dans « Joueurs Repêchage » seulement.
+                const inactif = j.actif === false;
+                if (inactif) rowStyle = 'background:#eeeeee;color:#777';
                 return `<tr style="${rowStyle}">
-                    <td><strong>${j.nom}</strong></td>
+                    <td><strong>${j.nom}</strong>${inactif ? ' <span title="Inactif : changer le statut dans Joueurs Repêchage" style="padding:.1rem .4rem;border-radius:3px;font-size:.7rem;background:#777;color:#fff;white-space:nowrap">Inactif</span>' : ''}</td>
                     <td><span class="cote-badge cote-${j.cote}">${j.cote}</span></td>
                     <td><span style="padding:.2rem .5rem;border-radius:3px;font-size:.75rem;${roleStyle}">${roleBadge}</span></td>
                     <td>${j.telephone1 || '—'}</td>
