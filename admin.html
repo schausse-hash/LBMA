@@ -1404,7 +1404,7 @@
         <!-- ═══════════════════════════════════════════ -->
         <section id="mailing" class="admin-section">
             <div class="section-header">
-                <h1>📧 Envoi de masse — Joueurs actifs <span class="lbma-saison">2026</span></h1>
+                <h1>📧 Envoi de masse — Joueurs <span class="lbma-saison">2026</span></h1>
             </div>
 
             <!-- Envoi interrompu par la limite quotidienne : reprise le lendemain -->
@@ -1421,7 +1421,13 @@
                     <span>DESTINATAIRES</span>
                     <span id="mailingCount" style="background:var(--gold);color:var(--dark);padding:.2rem .75rem;font-size:.85rem">0 joueurs</span>
                 </div>
-                <div id="mailingList" style="max-height:220px;overflow-y:auto;padding:.5rem">
+                <!-- Choix rapides : les joueurs inactifs (lâchés) restent décochés tant qu'on ne les coche pas -->
+                <div id="mailingChoix" style="display:flex;gap:.5rem;flex-wrap:wrap;padding:.6rem .75rem;border-bottom:2px solid var(--cream);font-family:'Oswald',sans-serif;font-size:.85rem">
+                    <button type="button" onclick="mailingCocher('actifs')" style="padding:.45rem .8rem;min-height:40px;background:var(--cream);border:2px solid var(--dark);cursor:pointer" title="Cocher seulement les joueurs actifs">✅ Actifs</button>
+                    <button type="button" onclick="mailingCocher('tous')" style="padding:.45rem .8rem;min-height:40px;background:var(--cream);border:2px solid var(--dark);cursor:pointer" title="Cocher tous les joueurs, inactifs compris">👥 Tous, avec inactifs</button>
+                    <button type="button" onclick="mailingCocher('aucun')" style="padding:.45rem .8rem;min-height:40px;background:var(--cream);border:2px solid var(--dark);cursor:pointer" title="Tout décocher">◻️ Aucun</button>
+                </div>
+                <div id="mailingList" style="max-height:320px;overflow-y:auto;padding:.5rem">
                     <div style="padding:1rem;color:#999;text-align:center">Chargement...</div>
                 </div>
             </div>
@@ -1461,7 +1467,7 @@
                 <div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap">
                     <button id="mailingBtn" onclick="mailingEnvoyer()"
                         style="padding:.9rem 2rem;background:var(--primary);color:white;border:2px solid var(--dark);font-family:'Oswald',sans-serif;font-size:1.1rem;text-transform:uppercase;cursor:pointer;transition:.3s">
-                        📧 Envoyer à tous les joueurs <span class="lbma-saison">2026</span>
+                        📧 Envoyer aux joueurs cochés
                     </button>
                     <div id="mailingProgress" style="font-family:'Oswald',sans-serif;font-size:.9rem;color:#666"></div>
                 </div>
@@ -1477,7 +1483,7 @@
                     📋 Fiches de vérification — Saison 2026
                 </h2>
                 <p style="font-size:.85rem;color:#666;margin-bottom:1rem">
-                    Envoie à chaque joueur un lien personnel pour qu'il corrige et complète ses coordonnées dans Supabase. Les coachs, admins et marqueurs sont exclus automatiquement.
+                    Envoie à chaque joueur un lien personnel pour qu'il corrige et complète ses coordonnées dans Supabase. Les joueurs inactifs (lâchés) ne reçoivent pas de fiche.
                 </p>
 
                 <div id="ficheStatus" style="font-size:.85rem;color:#555;margin-bottom:1rem">
@@ -4350,6 +4356,64 @@ window.exportJoueursExcel = async function(){
 
         var mailingJoueurs = [];
         var mailingLoaded = false;
+        var mailingTotal = 0;
+        var mailingSansCourriel = [];
+
+        function mailingCoches() {
+            return mailingJoueurs.filter(function(j) { return j.coche; });
+        }
+
+        function mailingMajCompte() {
+            var coches = mailingCoches();
+            var actifs = mailingJoueurs.filter(function(j) { return j.actif; }).length;
+            var inactifs = mailingJoueurs.length - actifs;
+            var inactifsCoches = coches.filter(function(j) { return !j.actif; }).length;
+            document.getElementById('mailingCount').textContent = coches.length + ' destinataires';
+            document.getElementById('mailingStatusText').innerHTML =
+                '✅ <strong>' + coches.length + ' joueurs cochés</strong> sur ' + mailingTotal + ' joueurs ' + window.LBMA_SAISON +
+                ' — ' + actifs + ' actif' + (actifs > 1 ? 's' : '') + (inactifs ? ', ' + inactifs + ' inactif' + (inactifs > 1 ? 's' : '') + (inactifsCoches ? ' (' + inactifsCoches + ' coché' + (inactifsCoches > 1 ? 's' : '') + ')' : ' (non cochés)') : '') +
+                (mailingSansCourriel.length > 0 ? ' — <span style="color:#cc0000">' + mailingSansCourriel.length + ' sans courriel</span>' : '');
+        }
+
+        function mailingAfficherListe() {
+            function ligne(j, i) {
+                return '<label style="display:flex;gap:.6rem;align-items:center;padding:.45rem .75rem;border-bottom:1px solid var(--cream);font-size:.85rem;cursor:pointer;min-height:40px' + (j.actif ? '' : ';background:#f6f6f6;color:#777') + '">' +
+                    '<input type="checkbox" onchange="mailingBasculer(' + i + ', this.checked)"' + (j.coche ? ' checked' : '') + ' style="width:20px;height:20px;flex:none;cursor:pointer">' +
+                    '<span style="flex:1;min-width:0"><strong>' + escHtml(j.nom) + '</strong>' +
+                    (j.actif ? '' : ' <span style="font-size:.7rem;background:#ddd;color:#555;padding:.05rem .4rem;font-family:\'Oswald\',sans-serif;text-transform:uppercase">inactif</span>') + '</span>' +
+                    '<span style="color:#555;font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:50%">' + escHtml(j.courriel) + '</span>' +
+                    '</label>';
+            }
+            var html = '';
+            var dejaInactif = false;
+            mailingJoueurs.forEach(function(j, i) {
+                if (!j.actif && !dejaInactif) {
+                    dejaInactif = true;
+                    html += '<div style="padding:.5rem .75rem;margin-top:.25rem;font-family:\'Oswald\',sans-serif;font-size:.8rem;color:#777;text-transform:uppercase;border-bottom:1px solid var(--cream)">Joueurs inactifs (lâchés) — coche ceux à inclure</div>';
+                }
+                html += ligne(j, i);
+            });
+            if (!mailingJoueurs.length) html = '<div style="padding:1rem;color:#999;text-align:center">Aucun joueur avec courriel.</div>';
+            if (mailingSansCourriel.length > 0) {
+                html += '<div style="padding:.5rem .75rem;background:#fff3f3;font-size:.8rem;color:#cc0000">' +
+                    '⚠️ Sans courriel : ' + escHtml(mailingSansCourriel.join(', ')) + '</div>';
+            }
+            document.getElementById('mailingList').innerHTML = html;
+            mailingMajCompte();
+        }
+
+        function mailingBasculer(i, coche) {
+            if (mailingJoueurs[i]) mailingJoueurs[i].coche = coche;
+            mailingMajCompte();
+        }
+
+        function mailingCocher(quoi) {
+            if (envoiEnCours) return;
+            mailingJoueurs.forEach(function(j) {
+                j.coche = quoi === 'tous' ? true : (quoi === 'actifs' ? j.actif : false);
+            });
+            mailingAfficherListe();
+        }
 
         // Intercepter showSection pour charger les joueurs au besoin
         (function() {
@@ -4374,40 +4438,28 @@ window.exportJoueursExcel = async function(){
                 var joueurs = res.ok ? await res.json() : [];
                 
                 
+                // Tous les joueurs de la saison avec courriel, actifs ET inactifs.
+                // Les actifs sont cochés d'office ; les inactifs (joueurs lâchés,
+                // désactivés dans « Joueurs Repêchage ») restent décochés : on les
+                // coche un à un, ou d'un coup avec « Tous, avec inactifs ».
                 mailingJoueurs = [];
                 var sansCourriel = [];
 
-                joueurs = joueurs.filter(function(j) { return j.actif !== false; }); // garder seulement les joueurs actifs
-
                 joueurs.forEach(function(j) {
                     var nomComplet = ((j.nom || '') + ' ' + (j.prenom || '')).trim();
+                    var actif = j.actif !== false;
                     if (j.courriel && j.courriel.trim()) {
-                        mailingJoueurs.push({ id: j.id, nom: nomComplet, courriel: j.courriel.trim() });
+                        mailingJoueurs.push({ id: j.id, nom: nomComplet, courriel: j.courriel.trim(), actif: actif, coche: actif });
                     } else {
-                        sansCourriel.push(nomComplet);
+                        sansCourriel.push(nomComplet + (actif ? '' : ' (inactif)'));
                     }
                 });
+                // Actifs d'abord, inactifs à la fin (ordre alphabétique gardé dans chaque groupe).
+                mailingJoueurs.sort(function(a, b) { return (a.actif === b.actif) ? 0 : (a.actif ? -1 : 1); });
+                mailingTotal = joueurs.length;
+                mailingSansCourriel = sansCourriel;
+                mailingAfficherListe();
 
-                var total = joueurs.length;
-                var avecCourriel = mailingJoueurs.length;
-                document.getElementById('mailingCount').textContent = avecCourriel + ' destinataires';
-                document.getElementById('mailingStatusText').innerHTML =
-                    '✅ <strong>' + avecCourriel + ' joueurs avec courriel</strong> sur ' + total + ' joueurs' +
-                    (sansCourriel.length > 0 ? ' — <span style="color:#cc0000">' + sansCourriel.length + ' sans courriel</span>' : '');
-
-                var listHtml = mailingJoueurs.map(function(j) {
-                    return '<div style="display:flex;justify-content:space-between;align-items:center;padding:.4rem .75rem;border-bottom:1px solid var(--cream);font-size:.85rem">' +
-                        '<span><strong>' + j.nom + '</strong></span>' +
-                        '<span style="color:#555;font-size:.8rem">' + j.courriel + '</span>' +
-                        '</div>';
-                }).join('');
-
-                if (sansCourriel.length > 0) {
-                    listHtml += '<div style="padding:.5rem .75rem;background:#fff3f3;font-size:.8rem;color:#cc0000">' +
-                        '⚠️ Sans courriel : ' + sansCourriel.join(', ') + '</div>';
-                }
-
-                document.getElementById('mailingList').innerHTML = listHtml;
 
             } catch(e) {
                 document.getElementById('mailingStatusText').textContent = '❌ Erreur chargement : ' + e.message;
@@ -4447,9 +4499,11 @@ window.exportJoueursExcel = async function(){
             var message = document.getElementById('mailMessage').value.trim();
             if (!subject) { alert('Ajoute un sujet.'); return; }
             if (!message) { alert('Écris un message.'); return; }
-            if (mailingJoueurs.length === 0) { alert('Aucun joueur avec courriel à contacter.'); return; }
-            var liste = mailingJoueurs.slice();
-            mailingEnvoyerListe(liste, subject, message, 'Envoyer à ' + liste.length + ' joueurs ' + window.LBMA_SAISON + ' ?');
+            var liste = mailingCoches();
+            if (liste.length === 0) { alert('Aucun joueur coché. Coche au moins un joueur dans la liste des destinataires.'); return; }
+            var inactifs = liste.filter(function(j) { return !j.actif; }).length;
+            mailingEnvoyerListe(liste, subject, message, 'Envoyer à ' + liste.length + ' joueurs ' + window.LBMA_SAISON + ' ?' +
+                (inactifs ? '\n(dont ' + inactifs + ' inactif' + (inactifs > 1 ? 's' : '') + ')' : ''));
         }
 
         function mailingEnvoyerListe(liste, subject, message, question, estReprise) {
@@ -4523,7 +4577,7 @@ window.exportJoueursExcel = async function(){
                 }
                 logLine('✅ Succès : ' + ok + ' | ❌ Erreurs : ' + erreurs);
                 btn.disabled = false;
-                btn.textContent = '📧 Envoyer à tous les joueurs ' + window.LBMA_SAISON;
+                btn.textContent = '📧 Envoyer aux joueurs cochés';
                 envoiEnCours = false;
                 repriseAfficher();
             });
