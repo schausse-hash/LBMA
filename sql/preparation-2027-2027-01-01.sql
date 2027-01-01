@@ -14,8 +14,8 @@
 --   3. Règlement : même texte qu'en 2026, étiquette « Version 2027 ».
 --      La version 2026 est gardée dans backup_reglements_2027_01_01.
 --
--- Ce que ça ne fait PAS : saison_active reste 2026. La bascule se fait le
--- matin du repêchage (étape 2 de sql/saison-2027.sql).
+-- Ce que ça ne fait PAS : saison_active reste 2026. La bascule se fait
+-- ensuite avec sql/saison-2027.sql, au moment choisi par Sergio.
 --
 -- Tout ou rien : si une vérification échoue, rien n'est modifié.
 -- Retour arrière : à la fin du fichier.

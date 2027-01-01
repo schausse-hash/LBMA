@@ -3,9 +3,10 @@
 <head>
     <script src="assets/js/lbma-jeton.js"></script>
     <script src="assets/js/lbma-saison.js"></script>
+    <script src="assets/js/lbma-repechage.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>🔴 REPÊCHAGE LIVE {SAISON} - LBMA</title>
+    <title>🔴 REPÊCHAGE LIVE - LBMA</title>
     <link rel="canonical" href="https://www.liguelbma.org/repechage-live.html" />
     <link rel="icon" type="image/jpeg" href="logo-lbma.jpg">
     <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@400;600;700&family=Work+Sans:wght@300;400;600&display=swap" rel="stylesheet">
@@ -116,17 +117,19 @@
     <header class="header">
         <div class="header-left">
             <a href="index.html" title="Retour à l'accueil"><img src="logo-lbma.jpg" alt="LBMA"></a>
-            <div><h1>🔴 REPÊCHAGE LIVE <span class="lbma-saison">2026</span></h1><p style="font-size:.85rem;opacity:.9">Suivez la sélection des joueurs en direct!</p></div>
+            <div><h1>🔴 REPÊCHAGE LIVE <span id="saisonDirect"></span></h1><p style="font-size:.85rem;opacity:.9">Suivez la sélection des joueurs en direct!</p></div>
         </div>
         <div class="header-right">
             <div class="view-toggle">
                 <button class="view-btn active" id="btnEquipes" onclick="setView('equipes')">🏟️ Équipes</button>
                 <button class="view-btn" id="btnListe" onclick="setView('liste')">📋 Par cotes</button>
             </div>
-            <div class="live-badge"><span class="live-dot"></span> EN DIRECT</div>
+            <div class="live-badge" id="badgeDirect"><span class="live-dot"></span> EN DIRECT</div>
             <div class="round-display" id="roundDisplay">CHARGEMENT...</div>
         </div>
     </header>
+
+    <div id="bandeauEssai" role="status" style="display:none;background:#ffc107;color:#1a1a1a;padding:.75rem 1rem;text-align:center;font-family:'Oswald',sans-serif;font-size:1.05rem"></div>
 
     <div class="refresh-bar">
         <span>👁️ Mode spectateur — mise à jour automatique</span>
@@ -164,7 +167,15 @@
     <script>
     const SB_URL = 'https://xgyskiatppgaeaamjhxr.supabase.co';
     const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhneXNraWF0cHBnYWVhYW1qaHhyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA0OTgxNTQsImV4cCI6MjA4NjA3NDE1NH0.67KCcUWlJij-scDoCUvZpkiCle5-mHVmy-inRk96Tac';
-    const SAISON = window.LBMA_SAISON; // saison active (assets/js/lbma-saison.js)
+    // Même saison que la console de repêchage (assets/js/lbma-repechage.js)
+    let SAISON = '', etatRep = null;
+    // Avant le jour du repêchage, les choix sont des essais : seuls les admins connectés les voient.
+    function adminConnecte() {
+        try {
+            const s = JSON.parse(localStorage.getItem('lbma_admin_session'));
+            return !!s && s.expires > Date.now() && ['admin', 'superadmin'].includes(s.role);
+        } catch (e) { return false; }
+    }
     const MAX = LBMA_CONFIG.MAX_JOUEURS_PAR_EQUIPE;
     const TMS = ['AIGLES','CONDORS','DUCS','FAUCONS','HARFANGS','VAUTOURS'];
     const TI = {AIGLES:{e:'🦅'},CONDORS:{e:'🦅'},DUCS:{e:'🦉'},FAUCONS:{e:'🦅'},HARFANGS:{e:'🦉'},VAUTOURS:{e:'🦅'}};
@@ -253,8 +264,10 @@
 
     async function loadAll() {
         try {
+            if (!etatRep) return;
+            const essai = etatRep.essai(), cache = essai && !adminConnecte();
             allPlayers = await sb('joueurs_liste?saison=eq.' + SAISON + '&actif=eq.true&select=id,nom,cote,role,saison,actif,created_at,ville,naissance,photo_url,note_bio,numero_chandail,position&order=nom.asc');
-            picks = await sb('repechage_picks?saison=eq.' + SAISON + '&order=pick_order.asc');
+            picks = cache ? [] : await sb('repechage_picks?saison=eq.' + SAISON + '&order=pick_order.asc');
 
             // Detect round
             const coachCount = TMS.filter(t => getTP(t).find(p => p.is_coach)).length;
@@ -269,7 +282,13 @@
                 }
                 roundLabel = 'RONDE ' + r;
             }
-            document.getElementById('roundDisplay').textContent = roundLabel;
+            document.getElementById('roundDisplay').textContent = cache ? 'À VENIR' : roundLabel;
+            document.getElementById('badgeDirect').style.display = essai ? 'none' : '';
+            const b = document.getElementById('bandeauEssai');
+            b.style.display = essai ? 'block' : 'none';
+            b.textContent = cache
+                ? '📣 Le repêchage ' + SAISON + ' n\'est pas commencé.' + (etatRep.quand.includes(SAISON) ? ' Rendez-vous le ' + etatRep.quand + '.' : '')
+                : '🧪 ESSAI ' + SAISON + ' : ces équipes ne sont pas les vraies. Le public ne les voit pas.';
 
             // Show last pick banner if new
             if (picks.length > prevPickCount && prevPickCount > 0) {
@@ -343,7 +362,12 @@
         if (countdown <= 0) { countdown = 10; loadAll(); }
     }, 1000);
 
-    loadAll();
+    window.LBMA_REPECHAGE.then(e => {
+        etatRep = e; SAISON = e.saison;
+        document.getElementById('saisonDirect').textContent = SAISON;
+        document.title = '🔴 REPÊCHAGE LIVE ' + SAISON + ' - LBMA';
+        loadAll();
+    });
     </script>
 <script src="lbma-analytics.js"></script>
 <footer></footer>

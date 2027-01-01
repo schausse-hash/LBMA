@@ -5,9 +5,10 @@
      LBMA_ACCUEIL.charger().then(function (d) { ... });
    d = { saison, saisonAffichee, calendrierAVenir, prochains[], enCours[],
          resultats[], classement[] }
-   Si la saison active n'a encore aucun match (avant la publication du
-   calendrier), on montre les résultats et le classement de la saison
-   précédente, et calendrierAVenir = true.
+   Tant que la saison active n'a aucun match joué, on montre les résultats et
+   le classement de la saison précédente (saisonAffichee). Les prochains matchs
+   viennent quand même de la saison active si son calendrier est publié ;
+   sinon calendrierAVenir = true.
    ===================================================================== */
 (function () {
   'use strict';
@@ -81,9 +82,15 @@
     return p.then(function (s) {
       s = String(s || window.LBMA_SAISON || new Date().getFullYear());
       return lireSaison(s).then(function (r) {
-        if (r[0].length || r[1].length) return construire(s, s, r[0], r[1], false);
+        var d = construire(s, s, r[0], r[1], false);
+        if (d.resultats.length) return d;
+        var publie = r[0].length > 0 || r[1].length > 0;
         var avant = String(parseInt(s, 10) - 1);
-        return lireSaison(avant).then(function (r2) { return construire(s, avant, r2[0], r2[1], true); });
+        return lireSaison(avant).then(function (r2) {
+          var p = construire(s, avant, r2[0], r2[1], !publie);
+          if (publie) { p.prochains = d.prochains; p.enCours = d.enCours; }
+          return p;
+        });
       });
     });
   }

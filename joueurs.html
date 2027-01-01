@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Joueurs - LBMA</title>
     <script src="assets/js/lbma-saison.js"></script>
+    <script src="assets/js/lbma-repechage.js"></script>
     <link rel="canonical" href="https://www.liguelbma.org/joueurs.html" />
     <link rel="icon" type="image/jpeg" href="logo-lbma.jpg">
     <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@400;600;700&family=Work+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
@@ -411,8 +412,10 @@
                     }
                 }
 
+                // Équipes d'un repêchage d'essai : jamais montrées au public
+                var essai = (await window.LBMA_REPECHAGE).cachee(season);
                 // Toujours charger equipes_saison pour le badge équipe (2020-2025)
-                if (Object.keys(picksMap).length === 0) {
+                if (!essai && Object.keys(picksMap).length === 0) {
                     try {
                         var eqPicks = await sbFetch('equipes_saison?saison=eq.' + season + '&select=joueur_nom,equipe');
                         eqPicks.forEach(function(r) {
@@ -424,7 +427,7 @@
                 }
 
                 // Charger les picks du repêchage (saison courante 2026+)
-                if (Object.keys(picksMap).length === 0) {
+                if (!essai && Object.keys(picksMap).length === 0) {
                     try {
                         var picks = await sbFetch('repechage_picks?saison=eq.' + season + '&select=joueur_nom,equipe');
                         picks.forEach(function(p) {

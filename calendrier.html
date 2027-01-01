@@ -228,7 +228,7 @@
 
     <div class="page-header">
         <h1>&#128197; CALENDRIER <span class="lbma-saison">2026</span></h1>
-        <p>51e saison de la LBMA</p>
+        <p><span id="calNoSaison">51</span>e saison de la LBMA</p>
     </div>
 
     <div class="container">
@@ -813,6 +813,7 @@
                 // Saison active — priorité sur la constante codée en dur
                 if (map.saison_active) {
                     SAISON = parseInt(map.saison_active);
+                    document.getElementById('calNoSaison').textContent = SAISON - 1975;
                 }
                 if (map.terrains)  document.getElementById('infoTerrains').textContent = map.terrains;
                 if (map.matchs)    document.getElementById('infoMatchs').textContent   = map.matchs;

@@ -3,9 +3,10 @@
 <head>
     <script src="assets/js/lbma-jeton.js"></script>
     <script src="assets/js/lbma-saison.js"></script>
+    <script src="assets/js/lbma-repechage.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>🔐 REPÊCHAGE ADMIN {SAISON} - LBMA</title>
+    <title>🔐 REPÊCHAGE ADMIN - LBMA</title>
     <link rel="canonical" href="https://www.liguelbma.org/repechage-admin.html" />
     <link rel="icon" type="image/jpeg" href="logo-lbma.jpg">
     <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@400;600;700&family=Work+Sans:wght@300;400;600&display=swap" rel="stylesheet">
@@ -93,6 +94,7 @@
         .modal-header{background:var(--accent);color:white;padding:.75rem 1.25rem;display:flex;justify-content:space-between;align-items:center}
         .modal-header h2{font-family:'Bebas Neue',sans-serif;font-size:1.3rem}
         .modal-close{background:none;border:none;color:white;font-size:1.3rem;cursor:pointer}
+        .lecture-seule .team-footer,.lecture-seule .remove-btn{display:none}
         .modal-body{padding:1.25rem}
         .modal-body .form-group{margin-bottom:.75rem}
         .modal-body label{display:block;font-family:'Oswald',sans-serif;margin-bottom:.3rem;font-size:.9rem}
@@ -110,7 +112,7 @@
     <header class="header">
         <div class="header-left">
             <img src="logo-lbma.jpg" alt="LBMA">
-            <div><h1>🔐 REPÊCHAGE ADMIN <span class="lbma-saison">2026</span></h1><p style="font-size:.85rem;opacity:.9">Console d'administration du repêchage</p></div>
+            <div><h1>🔐 REPÊCHAGE ADMIN <span id="saisonConsole"></span></h1><p style="font-size:.85rem;opacity:.9">Console d'administration du repêchage</p></div>
         </div>
         <div class="header-right">
             <div style="font-family:'Oswald',sans-serif;font-size:.85rem;opacity:.9;text-align:right">
@@ -121,6 +123,8 @@
             <div class="round-display" id="roundDisplay">RONDE COACHS</div>
         </div>
     </header>
+
+    <div id="bandeauConsole" role="status" style="display:none;padding:.75rem 1rem;text-align:center;font-family:'Oswald',sans-serif;font-size:1rem"></div>
 
     <div class="cote-bar">
         <div class="cote-stat"><div class="label">Joueurs</div><div class="value" id="totalPlayers">0</div></div>
@@ -138,12 +142,12 @@
             <div class="control-group"><label>Ronde:</label>
                 <select id="roundSelect" onchange="changeRound()"></select>
             </div>
-            <button class="btn btn-primary" onclick="openAddPlayerModal()">➕ Nouveau Joueur</button>
+            <button class="btn btn-primary ecriture" onclick="openAddPlayerModal()">➕ Nouveau Joueur</button>
         </div>
         <div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center">
-            <button id="resetBtn" class="btn btn-warning" onclick="resetDraft()">🔄 Réinitialiser</button>
+            <button id="resetBtn" class="btn btn-warning ecriture" onclick="resetDraft()">🔄 Réinitialiser</button>
             <button class="btn btn-primary" onclick="loadAll()">🔃 Recharger</button>
-            <button class="btn btn-gold" onclick="finalizeToEquipes()">📤 Finaliser → Équipes</button>
+            <button class="btn btn-gold ecriture" onclick="finalizeToEquipes()">📤 Finaliser → Équipes</button>
             <button class="btn btn-primary" onclick="exportDraft()">📥 JSON</button>
             <a href="admin.html" class="btn btn-danger" style="text-decoration:none">🔙 Admin</a>
         </div>
@@ -217,7 +221,12 @@
 
     const SB_URL = 'https://xgyskiatppgaeaamjhxr.supabase.co';
     const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhneXNraWF0cHBnYWVhYW1qaHhyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA0OTgxNTQsImV4cCI6MjA4NjA3NDE1NH0.67KCcUWlJij-scDoCUvZpkiCle5-mHVmy-inRk96Tac';
-    const SAISON = window.LBMA_SAISON; // saison active (assets/js/lbma-saison.js)
+    // Saison repêchée : la plus récente qui a une liste de joueurs (assets/js/lbma-repechage.js),
+    // ex. 2027 même si le site montre encore 2026. Choisie dans demarrer().
+    let SAISON = '';
+    let etatRep = null;
+    // Vrai quand la saison a déjà un match joué : la console ne fait alors que lire.
+    let VERROU = true;
     const MAX = LBMA_CONFIG.MAX_JOUEURS_PAR_EQUIPE;
     const R0_TARGET = 7;
 
@@ -239,10 +248,43 @@
         return res.json();
     }
 
+    // ===== SAISON ET PROTECTION =====
+    // Une saison qui a au moins un match joué ne se repêche plus. En cas de doute (réseau), on bloque.
+    async function saisonCommencee() {
+        try { return (await sb('matchs_regulier?saison=eq.' + SAISON + '&status=eq.final&select=id&limit=1')).length > 0; }
+        catch (e) { console.error(e); return true; }
+    }
+    function refuseSiVerrou() {
+        if (VERROU) toast('🔒 Saison ' + SAISON + ' déjà commencée : rien ne peut être changé ici.', 'danger');
+        return VERROU;
+    }
+    async function verifierVerrou() {
+        VERROU = !SAISON || await saisonCommencee();
+        document.querySelectorAll('.ecriture').forEach(b => { b.style.display = VERROU ? 'none' : ''; });
+        document.getElementById('teamsGrid').classList.toggle('lecture-seule', VERROU);
+        const b = document.getElementById('bandeauConsole');
+        const essai = !VERROU && etatRep.essai();
+        b.style.display = VERROU || essai ? 'block' : 'none';
+        b.style.background = VERROU ? '#1E3A5F' : '#ffc107';
+        b.style.color = VERROU ? 'white' : '#1a1a1a';
+        b.textContent = VERROU
+            ? '🔒 Saison ' + SAISON + ' déjà commencée : lecture seule. Ses équipes et son repêchage sont protégés.'
+            : '🧪 ESSAI ' + SAISON + ' : le public ne voit pas ces choix' + (etatRep.quand ? ' avant le repêchage (' + etatRep.quand + ')' : '') + '. « Réinitialiser » remet tout à zéro.';
+        return VERROU;
+    }
+    async function demarrer() {
+        etatRep = await window.LBMA_REPECHAGE;
+        SAISON = etatRep.saison;
+        document.getElementById('saisonConsole').textContent = SAISON;
+        document.title = '🔐 REPÊCHAGE ADMIN ' + SAISON + ' - LBMA';
+        await loadAll();
+    }
+
     // ===== LOAD =====
     async function loadAll() {
         try {
             initRoundSelect();
+            await verifierVerrou();
             allPlayers = await sb('joueurs_liste?saison=eq.' + SAISON + '&actif=eq.true&select=id,nom,cote,role,saison,actif,created_at,ville,naissance,photo_url,note_bio,numero_chandail,position&order=nom.asc', { headers: { 'Range': '0-999' } });
             picks = await sb('repechage_picks?saison=eq.' + SAISON + '&order=pick_order.asc', { headers: { 'Range': '0-999' } });
             detectCurrentRound();
@@ -437,6 +479,7 @@
 
     // ===== DRAFT =====
     async function draftPlayer(team) {
+        if (refuseSiVerrou()) return;
         const sel = document.getElementById('select-' + team);
         const pid = parseInt(sel.value);
         if (!pid) { toast('⚠️ Choisissez un joueur!', 'warning'); return; }
@@ -470,6 +513,7 @@
     }
 
     async function removeP(team, pickId) {
+        if (refuseSiVerrou()) return;
         try {
             await sb('repechage_picks?id=eq.' + pickId, { method: 'DELETE' });
             picks = picks.filter(p => p.id !== pickId);
@@ -552,6 +596,7 @@
     // ===== ADD PLAYER =====
     function openAddPlayerModal() { openModal('addPlayer'); document.getElementById('newPlayerName').value = ''; document.getElementById('newPlayerCote').value = '3'; }
     async function addNewPlayer() {
+        if (refuseSiVerrou()) return;
         const nom = document.getElementById('newPlayerName').value.trim();
         const cote = parseInt(document.getElementById('newPlayerCote').value);
         if (!nom) { toast('⚠️ Nom requis!', 'warning'); return; }
@@ -565,6 +610,7 @@
 
     // ===== FINALIZE =====
     function finalizeToEquipes() {
+        if (refuseSiVerrou()) return;
         const sc = allPlayers.reduce((s, p) => s + p.cote, 0), tgt = (sc / 6).toFixed(1); let warns = [];
         let html = '<table style="width:100%;border-collapse:collapse;font-size:.85rem"><tr style="background:#1E3A5F;color:white"><th style="padding:.3rem">Équipe</th><th>Coach</th><th>Joueurs</th><th>Cote</th><th>Status</th></tr>';
         TMS.forEach(t => {
@@ -584,6 +630,8 @@
     }
 
     async function confirmFinalize() {
+        await verifierVerrou();
+        if (refuseSiVerrou()) return;
         try {
             await sb('equipes_saison?saison=eq.' + SAISON, { method: 'DELETE' });
             const rows = [];
@@ -601,16 +649,30 @@
     // ===== RESET =====
     async function resetDraft() {
         if (!session || session.role !== 'superadmin') return toast('🔒 Accès réservé au superadmin', 'danger');
-        if (!confirm('⚠️ RÉINITIALISER tout le repêchage ' + SAISON + '?\n\nCette action supprime TOUS les picks et les équipes saison.')) return;
+        await verifierVerrou();
+        if (refuseSiVerrou()) return;
+        const compter = async () => {
+            const [p, e] = await Promise.all([
+                sb('repechage_picks?saison=eq.' + SAISON + '&select=id'),
+                sb('equipes_saison?saison=eq.' + SAISON + '&select=id')
+            ]);
+            return [p.length, e.length];
+        };
+        let avant;
+        try { avant = await compter(); } catch (e) { return toast('❌ ' + e.message, 'danger'); }
+        if (!confirm('⚠️ RÉINITIALISER tout le repêchage ' + SAISON + '?\n\nSeront effacés : ' + avant[0] + ' choix et ' + avant[1] + ' joueurs dans les équipes ' + SAISON + '.\nLa liste des joueurs et les autres saisons ne changent pas.')) return;
         const conf = prompt('Tape RESET pour confirmer :');
         if (conf !== 'RESET') return toast('Annulé', 'warning');
         try {
             await sb('repechage_picks?saison=eq.' + SAISON, { method: 'DELETE' });
             await sb('equipes_saison?saison=eq.' + SAISON, { method: 'DELETE' });
+            // La base peut refuser sans erreur (session expirée) : on recompte avant de dire que c'est fait
+            const reste = await compter();
+            if (reste[0] || reste[1]) { await loadAll(); return toast('❌ Rien n\'est effacé au complet : il reste ' + reste[0] + ' choix et ' + reste[1] + ' joueurs d\'équipe. Reconnecte-toi et recommence.', 'danger'); }
             picks = []; curRound = 'C';
             document.getElementById('roundSelect').value = 'C';
             renderPool(); renderAllTeams(); updateSels(); renderHist(); updateBar(); updateAlerts();
-            toast('🔄 Réinitialisé! (picks + équipes saison)', 'warning');
+            toast('🔄 Repêchage ' + SAISON + ' remis à zéro.', 'warning');
         } catch (e) { toast('❌ ' + e.message, 'danger'); }
     }
 
@@ -632,7 +694,7 @@
         sel.value = 'C';
     }
 
-    loadAll();
+    demarrer();
     </script>
 <script src="lbma-analytics.js"></script>
 </body>

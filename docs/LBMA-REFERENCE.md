@@ -67,6 +67,7 @@ pointage.html (admin secondaire)
 
 ### Rosters
 - `repechage_picks` = **historique de repêchage immuable** (ne reflète pas les mouvements en cours de saison).
+- **Repêchages d'essai** : la console repêche la saison la plus récente qui a une liste de joueurs (`assets/js/lbma-repechage.js`), même avant la bascule. Avant le jour écrit dans `saison_info.repechage`, les choix sont des essais, cachés au public ; « Réinitialiser » efface les choix et les équipes de cette saison. Dès qu'un match de la saison est joué, la console passe en lecture seule.
 - `equipes_saison` = **roster vivant** (source de vérité pour l'équipe actuelle d'un joueur).
 - **Remplacer un joueur** (blessure/départ) : bouton **🔄** dans Admin → Équipes Saison (touche seulement `equipes_saison`). **Jamais supprimer** un sortant : il garde sa carte et ses stats. Ajouter d'abord le remplaçant dans `joueurs_liste` au bon format.
 - Toujours **vérifier la bonne équipe** avant de modifier un roster (un même nom de famille peut exister dans plusieurs équipes).

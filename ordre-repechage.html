@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ordre de Repêchage - LBMA</title>
     <script src="assets/js/lbma-saison.js"></script>
+    <script src="assets/js/lbma-repechage.js"></script>
     <script src="assets/js/lbma-dans-admin.js"></script>
     <link rel="icon" type="image/jpeg" href="logo-lbma.jpg">
     <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@400;600;700&family=Work+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
@@ -157,8 +158,9 @@
 
 <script src="/assets/js/lbma-utils.js"></script>
 <script>
-// Saison proposée par défaut = saison active (assets/js/lbma-saison.js)
-(function () { var el = document.getElementById('saisonInput'); if (el) el.value = window.LBMA_SAISON; })();
+// Saison proposée par défaut = celle qu'on repêche (assets/js/lbma-repechage.js)
+(function () { var el = document.getElementById('saisonInput'); if (el) el.value = window.LBMA_SAISON;
+  window.LBMA_REPECHAGE.then(function (e) { if (el && el.value === String(window.LBMA_SAISON)) el.value = e.saison; }); })();
 </script>
 <script>
 /* ==========================================

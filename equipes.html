@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Équipes - LBMA</title>
     <script src="assets/js/lbma-saison.js"></script>
+    <script src="assets/js/lbma-repechage.js"></script>
     <link rel="canonical" href="https://www.liguelbma.org/equipes.html" />
     <link rel="icon" type="image/jpeg" href="logo-lbma.jpg">
     <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@400;600;700&family=Work+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
@@ -193,8 +194,8 @@
     <div class="container">
         
         <div class="draft-message" id="draftMessage">
-            <h3>🔴 REPÊCHAGE <span id="draftYear">2026</span> EN COURS</h3>
-            <p>Les équipes seront formées lors du repêchage. <a href="repechage-live.html">Voir le repêchage en direct →</a></p>
+            <h3 id="draftTitre"></h3>
+            <p id="draftTexte"></p>
         </div>
         
         <div class="legend">
@@ -368,14 +369,14 @@
                 const totalJoueurs = equipesData.equipes.reduce((sum, e) => sum + e.joueurs.length, 0);
                 const isDraftInProgress = isLatest && totalJoueurs === 0;
                 document.getElementById('draftMessage').classList.toggle('visible', isDraftInProgress);
-                document.getElementById('draftYear').textContent = season;
+                if (isDraftInProgress) await annoncerRepechage(season);
                 renderTeams(equipesData);
             } else {
                 // No data at all — check if draft exists
                 const hasDraft = await checkDraftExists(season);
                 if (hasDraft) {
+                    await annoncerRepechage(season);
                     document.getElementById('draftMessage').classList.add('visible');
-                    document.getElementById('draftYear').textContent = season;
                     document.getElementById('teams-container').innerHTML = '';
                     renderEmptyTeams();
                 } else {
@@ -386,6 +387,8 @@
         }
 
         async function loadFromSupabase(season) {
+            // Équipes d'un repêchage d'essai : jamais montrées au public
+            if ((await window.LBMA_REPECHAGE).cachee(season)) return null;
             try {
                 const res = await fetch(SB_URL + '/rest/v1/equipes_saison?saison=eq.' + season + '&order=equipe.asc,ordre.asc', {
                     headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Range': '0-999' }
@@ -422,6 +425,36 @@
                 return await response.json();
             } catch(e) {
                 return null;
+            }
+        }
+
+        // « En cours » seulement quand un premier choix est fait. Avant, on annonce la date
+        // (saison_info.repechage) et on renvoie aux équipes de la saison précédente.
+        async function annoncerRepechage(season) {
+            const lire = async chemin => {
+                try {
+                    const res = await fetch(SB_URL + '/rest/v1/' + chemin, { headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY } });
+                    return res.ok ? await res.json() : [];
+                } catch(e) { return []; }
+            };
+            const etat = await window.LBMA_REPECHAGE;
+            const picks = etat.cachee(season) ? [] : await lire('repechage_picks?saison=eq.' + season + '&select=id&limit=1');
+            const titre = document.getElementById('draftTitre');
+            const texte = document.getElementById('draftTexte');
+            if (picks.length) {
+                titre.textContent = '🔴 REPÊCHAGE ' + season + ' EN COURS';
+                texte.innerHTML = 'Les équipes seront formées lors du repêchage. <a href="repechage-live.html">Voir le repêchage en direct →</a>';
+                return;
+            }
+            const quand = etat.quand;
+            titre.textContent = 'REPÊCHAGE ' + season + ' À VENIR';
+            texte.textContent = (quand.includes(season) ? 'Le ' + quand + '. ' : '') + 'Les équipes ' + season + ' seront connues après le repêchage. ';
+            const avant = String(parseInt(season) - 1);
+            if (document.querySelector('#seasonSelect option[value="' + avant + '"]')) {
+                const lien = document.createElement('a');
+                lien.href = 'equipes.html?saison=' + avant;
+                lien.textContent = 'Voir les équipes ' + avant + ' →';
+                texte.appendChild(lien);
             }
         }
 
