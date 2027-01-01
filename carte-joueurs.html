@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/lbma-repechage.js"></script>
 
   <style>
     :root {
@@ -280,7 +281,7 @@ let SAISON_CJ = '2026';
 // (un roster dans equipes_saison ou des stats), à partir de 2026 (avant,
 // il n'y a ni photos ni bios). Chaque saison garde ses propres lignes en base :
 // les cartes 2026 restent consultables après le passage à 2027.
-// Entre la bascule (février) et le repêchage (avril), la saison active n'a
+// Entre la bascule et le repêchage (avril), la saison active n'a
 // encore aucune carte : on affiche alors la dernière saison complète.
 let SAISON_ACTIVE_CJ = '2026';
 
@@ -293,7 +294,9 @@ async function initSaison() {
       fetch(SUPABASE_URL + '/rest/v1/saison_info?cle=eq.saison_active&select=valeur&limit=1', { headers: h })
     ]);
     const lignes = [].concat(rRoster.ok ? await rRoster.json() : [], rStats.ok ? await rStats.json() : []);
-    const saisons = [...new Set(lignes.map(r => String(r.saison)))].filter(s => /^\d{4}$/.test(s)).sort((a, b) => b.localeCompare(a));
+    // Un repêchage d'essai remplit un roster : ses cartes ne doivent pas paraître au public
+    const etatRep = await window.LBMA_REPECHAGE;
+    const saisons = [...new Set(lignes.map(r => String(r.saison)))].filter(s => /^\d{4}$/.test(s) && !etatRep.cachee(s)).sort((a, b) => b.localeCompare(a));
     const siRows = rActive.ok ? await rActive.json() : [];
     const active = (siRows && siRows[0] && /^\d{4}$/.test(String(siRows[0].valeur).trim())) ? String(siRows[0].valeur).trim() : (saisons[0] || '2026');
     SAISON_ACTIVE_CJ = active;

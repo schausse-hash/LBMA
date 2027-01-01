@@ -145,7 +145,7 @@
 
         <div class="a-grille">
             <section class="a-carte">
-                <h2>Résultats récents <a href="calendrier.html">Calendrier</a></h2>
+                <h2><span id="aTitreRes">Résultats récents</span> <a href="calendrier.html">Calendrier</a></h2>
                 <ol class="a-res" id="aResultats"><li class="a-attente">Chargement…</li></ol>
             </section>
             <section class="a-carte">
@@ -265,6 +265,7 @@
         }
         function resultats(d) {
             var ol = document.getElementById('aResultats');
+            if (d.saisonAffichee !== d.saison) document.getElementById('aTitreRes').textContent = 'Derniers résultats ' + d.saisonAffichee;
             if (!d.resultats.length) { ol.innerHTML = '<li class="a-attente">Aucun résultat pour l\'instant.</li>'; return; }
             ol.innerHTML = d.resultats.map(function (g) {
                 var vg = g.score_visiteur > g.score_local, lg = g.score_local > g.score_visiteur;

@@ -441,7 +441,8 @@
         (async function() {
             var info = await sbFetch('saison_info?select=cle,valeur');
             info.forEach(function(r){ if(r.cle==='saison_active') ACTIVE=parseInt(r.valeur); });
-            var rows = await sbFetch('matchs_regulier?select=saison');
+            // Seulement les saisons avec au moins un match joué : une cédule préparée d'avance n'est pas une archive.
+            var rows = await sbFetch('matchs_regulier?select=saison&status=eq.final');
             var set = {}; rows.forEach(function(r){ if(r.saison) set[r.saison]=true; });
             var years = Object.keys(set).map(Number).sort(function(a,b){ return b-a; });
             var sel = document.getElementById('saisonSelect');

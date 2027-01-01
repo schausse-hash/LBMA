@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title id="pageTitle">Profil Équipe — LBMA</title>
+  <script src="assets/js/lbma-repechage.js"></script>
   <link rel="icon" type="image/jpeg" href="logo-lbma.jpg">
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@400;600;700&family=Work+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
   <style>
@@ -350,10 +351,11 @@
         SB_URL + '/rest/v1/equipes_saison?saison=eq.' + SAISON + '&equipe=eq.' + equipe + '&order=ordre.asc',
         { headers: sbHeaders() }
       );
-      const roster = await rosterRes.json();
+      // Équipes d'un repêchage d'essai : jamais montrées au public
+      const roster = (await window.LBMA_REPECHAGE).cachee(SAISON) ? [] : await rosterRes.json();
 
       if (!roster || roster.length === 0) {
-        grid.innerHTML = '<div class="empty-msg">Aucun joueur enregistré pour cette équipe.</div>';
+        grid.innerHTML = '<div class="empty-msg">L\'équipe ' + SAISON + ' sera connue après le repêchage.</div>';
         return;
       }
 

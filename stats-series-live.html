@@ -437,7 +437,8 @@ async function init() {
         // series_matches (parties « libres », vide) a été retirée le 21 nov. 2026.
         var sm = await sbF('matchs_series?select=saison&order=saison.desc');
         var saisonsSet = {};
-        sm.forEach(r => { if(r.saison) saisonsSet[r.saison] = true; });
+        // Une saison préparée d'avance (gabarit « À DÉTERMINER ») reste cachée jusqu'à la bascule.
+        sm.forEach(r => { if(r.saison && String(r.saison) <= String(SAI)) saisonsSet[r.saison] = true; });
         saisonsDispos = Object.keys(saisonsSet).sort().reverse();
         if (saisonsDispos.indexOf(SAI) < 0) saisonsDispos.unshift(SAI);
 

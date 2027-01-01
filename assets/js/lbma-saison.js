@@ -1,6 +1,6 @@
 /* LBMA — saison active, pour toutes les pages.
    La saison vient de saison_info (clé « saison_active »), qu'on change une seule fois
-   par année (script sql/saison-2027.sql, étape 2). Plus aucune page n'a à être retouchée.
+   par année (script sql/saison-2027.sql). Plus aucune page n'a à être retouchée.
 
    À inclure dans le <head>, AVANT les scripts de la page :
      <script src="assets/js/lbma-saison.js"></script>
@@ -13,7 +13,7 @@
 
    Fonctionnement : la dernière saison connue est gardée dans le navigateur, ce qui la rend
    disponible tout de suite (sans attendre le réseau). On vérifie ensuite auprès de la base ;
-   si la saison a changé (bascule de février), la page se recharge une fois, d'elle-même si
+   si la saison a changé (bascule), la page se recharge une fois, d'elle-même si
    on vient de l'ouvrir, sinon un bandeau propose de la recharger (pour ne pas perdre une saisie). */
 (function () {
   'use strict';
