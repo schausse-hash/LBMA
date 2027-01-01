@@ -3,7 +3,7 @@
 > **À partager en début de session.** Remplace la relecture des résumés datés.
 > Les résumés `LBMA-resume-AAAA-MM-JJ.md` restent l'archive chronologique (historique), mais les **règles durables** sont ici.
 >
-> *Dernière mise à jour : 25 novembre 2026.*
+> *Dernière mise à jour : 1er janvier 2027.*
 
 ---
 
@@ -75,6 +75,7 @@ pointage.html (admin secondaire)
 - **« Joueurs (Liste) »** et **« Joueurs Repêchage »** = **deux vues de la même table `joueurs_liste`**. Ajouter dans l'une ajoute dans l'autre (pas un bug).
 - `joueurs_liste.actif` (booléen, défaut `true`). On l'active/désactive **uniquement** via « Joueurs Repêchage » (pas de doublon de bouton).
 - `actif` pilote : bassin de repêchage, promotion vers la saison suivante, dropdowns roster, **et les envois de masse** (courriel + SMS + fiche excluent les inactifs).
+- **Saison en préparation** : les joueurs de la prochaine saison sont **copiés** (jamais déplacés : les cartes des saisons passées lisent photo, bio, numéro et position dans leurs propres lignes). Tant que `saison_active` n'a pas basculé, le public ne voit pas cette liste, et les envois (courriel, SMS, fiches) visent encore la liste de la saison active.
 - Effet de bord : désactiver un joueur le retire aussi de la promotion auto. Un blessé qui revient doit être **réactivé avant** la promotion de la prochaine saison.
 - ⚠️ Ne **pas** réutiliser le champ `role` pour un statut « blessé » : `role` fait déjà 3 jobs (joueur/coach, classification lanceurs, permissions admin). Voie sûre = colonne dédiée `blesse` + badge (additif). *(Idée reportée, non urgente.)*
 
@@ -122,7 +123,7 @@ pointage.html (admin secondaire)
 - **Texte blanc** partout (labels, sous-titres, footer), **sauf HARFANGS** (argent) et DUCS/HARFANGS au verso (gardent l'accent).
 - **Impression** : cartes **240×368 fixes** recto = verso (découper / coller dos à dos) ; footer collé au bas ; photo recto remplit l'espace ; `print-color-adjust:exact` ; photo éclaircie via `filter:brightness(1.35)`.
 - **Verso** (ordre) : header (nom · poste · X saisons · photo) → Âge / Saisons → CARRIÈRE (PJ·CS·PP·PC·MOY, + PL·V·D·MOY-L si lanceur) → note bio → SAISON 2026 (2 rangées) → LANCEUR 2026 (si applicable) → footer liguelbma.org / LBMA.
-- **Données chargées** par `fetchPlayers()` : `frappeurs_saison` 2026, `joueurs_liste` (photo/note/numéro), `equipes_saison` (équipe officielle), carrière frappeur + lanceur (paginées), `lanceurs_saison` 2026.
+- **Données chargées** par `fetchPlayers()` : `frappeurs_saison` 2026, `joueurs_liste` (photo/note/numéro), `equipes_saison` (équipe officielle), carrière frappeur + lanceur (paginées, arrêtées à la saison de la carte), `lanceurs_saison` ; le tout pour la saison choisie dans le menu.
 - iOS : `-webkit-perspective` / `preserve-3d` / `translateZ(0)` pour éviter le logo inversé au verso.
 
 ---

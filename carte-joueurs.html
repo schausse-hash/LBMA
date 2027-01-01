@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cartes de joueurs — LBMA 2026</title>
+  <title>Cartes de joueurs — LBMA</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -355,7 +355,7 @@ async function fetchAllCareerBat() {
   let offset = 0;
   const batch = 1000;
   while (true) {
-    const url = `${SUPABASE_URL}/rest/v1/frappeurs_saison?select=nom,saison,pj,ab,cs,pp,rb,pc&limit=${batch}&offset=${offset}`;
+    const url = `${SUPABASE_URL}/rest/v1/frappeurs_saison?select=nom,saison,pj,ab,cs,pp,rb,pc&order=id.asc&limit=${batch}&offset=${offset}`;
     const r = await fetch(url, { headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${SUPABASE_ANON}` } });
     const chunk = await r.json();
     rows.push(...chunk);
@@ -369,7 +369,7 @@ async function fetchAllCareerPit() {
   let offset = 0;
   const batch = 1000;
   while (true) {
-    const url = `${SUPABASE_URL}/rest/v1/lanceurs_saison?select=nom,saison,pl,v,d&limit=${batch}&offset=${offset}`;
+    const url = `${SUPABASE_URL}/rest/v1/lanceurs_saison?select=nom,saison,pl,v,d&order=id.asc&limit=${batch}&offset=${offset}`;
     const r = await fetch(url, { headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${SUPABASE_ANON}` } });
     const chunk = await r.json();
     rows.push(...chunk);
@@ -405,8 +405,10 @@ async function fetchPlayers() {
   const jMap = {};
   (joueurs||[]).forEach(j => { jMap[nameKey(j.nom)] = j; });
 
+  // La carrière s'arrête à la saison de la carte : une carte 2026 ne change plus quand 2027 se joue.
+  const jusquaLaCarte = r => !(parseInt(r.saison, 10) > parseInt(SAISON_CJ, 10));
   const carBatMap = {};
-  (carBat||[]).forEach(r => {
+  (carBat||[]).filter(jusquaLaCarte).forEach(r => {
     const k = nameKey(r.nom);
     if (!carBatMap[k]) carBatMap[k] = { saisons:new Set(), pj:0, ab:0, cs:0, pp:0, pc:0 };
     carBatMap[k].saisons.add(r.saison);
@@ -414,7 +416,7 @@ async function fetchPlayers() {
     carBatMap[k].cs+=(r.cs||0); carBatMap[k].pp+=(r.pp||r.rb||0); carBatMap[k].pc+=(r.pc||0);
   });
   const carPitMap = {};
-  (carPit||[]).forEach(r => {
+  (carPit||[]).filter(jusquaLaCarte).forEach(r => {
     const k = nameKey(r.nom);
     if (!carPitMap[k]) carPitMap[k] = { pl:0, v:0, d:0 };
     carPitMap[k].pl+=(r.pl||0); carPitMap[k].v+=(r.v||0); carPitMap[k].d+=(r.d||0);
@@ -588,7 +590,7 @@ function renderCard(p) {
   document.getElementById('cardFront').innerHTML = `
     <div style="display:flex;flex-direction:column;height:100%">
       <div class="front-header" style="background:${t.acc};flex-shrink:0">
-        <span style="color:${hdrText}">LBMA &bull; 2026</span>
+        <span style="color:${hdrText}">LBMA &bull; ${SAISON_CJ}</span>
         <span style="color:${hdrText}">${p.equipe}</span>
       </div>
       <div class="front-art" style="background:linear-gradient(150deg,${t.bg},${dk(t.bg)});flex:1">${artHTML}</div>
@@ -659,7 +661,7 @@ function renderCard(p) {
         ${pitRowsHTML}
       </div>
       ${noteHTML}
-      <div style="margin:3px 10px 2px;font-size:7px;font-weight:700;letter-spacing:2px;color:#888;text-transform:uppercase;font-family:'Oswald',sans-serif">SAISON 2026</div>
+      <div style="margin:3px 10px 2px;font-size:7px;font-weight:700;letter-spacing:2px;color:#888;text-transform:uppercase;font-family:'Oswald',sans-serif">SAISON ${SAISON_CJ}</div>
       <div class="back-stats" style="flex-shrink:0">
         <div class="stats-head" style="background:${t.bg}">
           ${['PJ','AB','CS','2B','3B','CC','PP'].map(h=>`<span style="color:${vSoft}">${h}</span>`).join('')}
@@ -679,7 +681,7 @@ function renderCard(p) {
         </div>
       </div>
       ${p.pit26 ? `
-      <div style="margin:3px 10px 2px;font-size:7px;font-weight:700;letter-spacing:2px;color:#888;text-transform:uppercase;font-family:'Oswald',sans-serif">⚾ LANCEUR 2026</div>
+      <div style="margin:3px 10px 2px;font-size:7px;font-weight:700;letter-spacing:2px;color:#888;text-transform:uppercase;font-family:'Oswald',sans-serif">⚾ LANCEUR ${SAISON_CJ}</div>
       <div class="back-stats" style="flex-shrink:0">
         <div style="display:grid;grid-template-columns:repeat(4,1fr);padding:3px 8px;background:${t.bg}">
           ${['PL','V','D','MOY'].map(h=>`<span style="font-size:8px;text-align:center;font-weight:700;color:${vSoft}">${h}</span>`).join('')}
@@ -708,7 +710,7 @@ function bc(lbl,val,col) {
 function getAge(naiss) {
   if (!naiss) return '';
   const m = naiss.match(/\d{4}/);
-  return m ? (2026 - parseInt(m[0])) + ' ans' : '';
+  return m ? (parseInt(SAISON_CJ, 10) - parseInt(m[0])) + ' ans' : ''; // âge pendant la saison de la carte
 }
 function shortName(nom) {
   const p = nom.trim().split(' ');
@@ -786,7 +788,7 @@ function printCard(p) {
 
   // Pitching 2026 rows
   const pit26HTML = p.pit26
-    ? `<div style="margin:3px 8px 2px;font-size:7px;font-weight:700;letter-spacing:2px;color:#888;text-transform:uppercase;font-family:'Oswald',sans-serif">⚾ LANCEUR 2026</div>
+    ? `<div style="margin:3px 8px 2px;font-size:7px;font-weight:700;letter-spacing:2px;color:#888;text-transform:uppercase;font-family:'Oswald',sans-serif">⚾ LANCEUR ${SAISON_CJ}</div>
        <div style="margin:0 8px;border-radius:5px;overflow:hidden;border:1px solid rgba(0,0,0,.12)">
          ${head(['PL','V','D','MOY'], 4, t.bg, vSoft)}
          ${cell5([p.pit26.pl, p.pit26.v, p.pit26.d, parseFloat(p.pit26.moy).toFixed(2)], 4, '#e8f0ff', t.bg)}
@@ -809,7 +811,7 @@ function printCard(p) {
     @media print{body{background:white!important;padding:8px}.page-title,.card-label,.cut-hint,.no-print{display:none}@page{size:A4 portrait;margin:.8cm}img{filter:brightness(1.35) contrast(0.95)!important;-webkit-filter:brightness(1.35) contrast(0.95)!important}}
   </style>
 </head><body>
-<div class="page-title no-print">LBMA 2026 — ${p.nom}</div>
+<div class="page-title no-print">LBMA ${SAISON_CJ} — ${p.nom}</div>
 <div class="cards-row">
 
   <!-- RECTO -->
@@ -817,7 +819,7 @@ function printCard(p) {
     <div class="card-label no-print">RECTO</div>
     <div class="card" style="background:${t.bg};border:3px solid ${t.acc};display:flex;flex-direction:column">
       <div style="background:${t.acc};padding:5px 10px;display:flex;justify-content:space-between;flex-shrink:0">
-        <span style="font-size:8px;font-weight:700;letter-spacing:2px;color:${hdrText}">LBMA • 2026</span>
+        <span style="font-size:8px;font-weight:700;letter-spacing:2px;color:${hdrText}">LBMA • ${SAISON_CJ}</span>
         <span style="font-size:8px;font-weight:700;letter-spacing:2px;color:${hdrText}">${p.equipe}</span>
       </div>
       <div data-photo="1" style="flex:1;min-height:160px;position:relative;overflow:hidden;background:${t.bg}">
@@ -879,7 +881,7 @@ function printCard(p) {
       <!-- Note -->
       ${noteHTML}
       <!-- Saison 2026 -->
-      <div style="margin:1px 8px 1px;font-size:6px;font-weight:700;letter-spacing:2px;color:#888;text-transform:uppercase;font-family:'Oswald',sans-serif">📅 SAISON 2026</div>
+      <div style="margin:1px 8px 1px;font-size:6px;font-weight:700;letter-spacing:2px;color:#888;text-transform:uppercase;font-family:'Oswald',sans-serif">📅 SAISON ${SAISON_CJ}</div>
       <div style="margin:0 8px;border-radius:5px;overflow:hidden;border:1px solid rgba(0,0,0,.12);flex-shrink:0">
         ${head(['PJ','AB','CS','2B','3B','CC','PP'], 7, t.bg, vSoft)}
         ${cell5([p.pj,p.ab,p.cs,p.doubles,p.triples,p.cc,p.pp||p.rb], 7, '#fff', t.bg)}

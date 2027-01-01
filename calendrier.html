@@ -227,7 +227,7 @@
     <nav id="lbma-nav-root"></nav>
 
     <div class="page-header">
-        <h1>&#128197; CALENDRIER 2026</h1>
+        <h1>&#128197; CALENDRIER <span class="lbma-saison">2026</span></h1>
         <p>51e saison de la LBMA</p>
     </div>
 
@@ -276,14 +276,14 @@
                 <div id="matchesContainer"><div class="loading">&#9918; Chargement du calendrier...</div></div>
                 <div id="seriesContainer" style="display:none">
                     <div class="series-section">
-                        <div class="series-header">&#127942; S&Eacute;RIES &Eacute;LIMINATOIRES 2026</div>
+                        <div class="series-header">&#127942; S&Eacute;RIES &Eacute;LIMINATOIRES <span class="lbma-saison">2026</span></div>
                         <div class="series-content" id="seriesContent"></div>
                     </div>
                 </div>
             </div>
             <div>
                 <div class="sidebar-box">
-                    <div class="sidebar-header">&#128202; CLASSEMENT 2026</div>
+                    <div class="sidebar-header">&#128202; CLASSEMENT <span class="lbma-saison">2026</span></div>
                     <table class="standings-mini">
                         <thead>
                             <tr><th>&Eacute;quipe</th><th>PJ</th><th>V</th><th>D</th><th>N</th><th>PP</th><th>PC</th><th>PTS</th></tr>
@@ -358,7 +358,7 @@
     <script>
         const SB_URL = 'https://xgyskiatppgaeaamjhxr.supabase.co';
         const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhneXNraWF0cHBnYWVhYW1qaHhyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA0OTgxNTQsImV4cCI6MjA4NjA3NDE1NH0.67KCcUWlJij-scDoCUvZpkiCle5-mHVmy-inRk96Tac';
-        let SAISON = 2026; // valeur par défaut — sera remplacée par saison_info
+        let SAISON = parseInt(window.LBMA_SAISON, 10); // saison active (assets/js/lbma-saison.js), confirmée par saison_info
         const EQUIPES = ['AIGLES','CONDORS','DUCS','FAUCONS','HARFANGS','VAUTOURS'];
         const TEAM_NAMES = {AIGLES:'Aigles',CONDORS:'Condors',DUCS:'Ducs',FAUCONS:'Faucons',HARFANGS:'Harfangs',VAUTOURS:'Vautours'};
         const MOIS_NOMS = {'04':'Avril','05':'Mai','06':'Juin','07':'Juillet','08':'Ao\u00fbt','09':'Septembre','10':'Octobre'};
@@ -467,6 +467,8 @@
         }
 
         function initStatic() {
+            // Ces données de secours sont celles de 2026 : ne jamais les montrer pour une autre saison
+            if (SAISON !== 2026) return;
             allGames = CALENDRIER_DATA.slice();
             allGames.sort(function(a,b) {
                 var dc = a.date.localeCompare(b.date);
@@ -882,12 +884,12 @@
             function pad(n){ return String(n).padStart(2,'0'); }
             var now = new Date();
             var stamp = now.getFullYear()+pad(now.getMonth()+1)+pad(now.getDate())+'T'+pad(now.getHours())+pad(now.getMinutes())+pad(now.getSeconds())+'Z';
-            var lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//LBMA//Calendrier 2026//FR','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:'+calName,'X-WR-TIMEZONE:America/Toronto'];
+            var lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//LBMA//Calendrier '+SAISON+'//FR','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:'+calName,'X-WR-TIMEZONE:America/Toronto'];
             games.forEach(function(g) {
                 var dt = fmtIcsDt(g.date, g.heure);
                 var title = 'LBMA — ' + (TEAM_NAMES[g.visiteur]||g.visiteur) + ' @ ' + (TEAM_NAMES[g.local]||g.local);
                 var desc = 'Match #' + g._numero + ' | Terrain: ' + (g.endroit||'À confirmer') + (g.special ? ' | ' + g.special : '');
-                lines.push('BEGIN:VEVENT','UID:lbma-2026-'+g.id+'@liguelbma.org','DTSTAMP:'+stamp,'DTSTART;TZID=America/Toronto:'+dt.start,'DTEND;TZID=America/Toronto:'+dt.end,'SUMMARY:'+title,'DESCRIPTION:'+desc,'LOCATION:'+(g.endroit||'Montréal, QC'),'STATUS:CONFIRMED','END:VEVENT');
+                lines.push('BEGIN:VEVENT','UID:lbma-'+SAISON+'-'+g.id+'@liguelbma.org','DTSTAMP:'+stamp,'DTSTART;TZID=America/Toronto:'+dt.start,'DTEND;TZID=America/Toronto:'+dt.end,'SUMMARY:'+title,'DESCRIPTION:'+desc,'LOCATION:'+(g.endroit||'Montréal, QC'),'STATUS:CONFIRMED','END:VEVENT');
             });
             lines.push('END:VCALENDAR');
             return lines.join('\r\n');
@@ -919,7 +921,7 @@
 
         function downloadSingleIcs() {
             if (!_curMatch) return;
-            downloadIcs(buildIcs([_curMatch], 'LBMA 2026'), 'lbma-match-' + _curMatch._numero + '.ics');
+            downloadIcs(buildIcs([_curMatch], 'LBMA ' + SAISON), 'lbma-match-' + _curMatch._numero + '.ics');
             closeAllPopups();
         }
 
@@ -927,7 +929,7 @@
             var games = allGames.filter(function(g){ return g.status !== 'final'; });
             if (!games.length) games = allGames;
             if (!games.length) { alert('Aucun match dans le calendrier.'); return; }
-            downloadIcs(buildIcs(games, 'LBMA 2026 — Calendrier complet'), 'lbma-calendrier-2026.ics');
+            downloadIcs(buildIcs(games, 'LBMA ' + SAISON + ' — Calendrier complet'), 'lbma-calendrier-' + SAISON + '.ics');
         }
 
         function openTeamPopup() {
@@ -949,7 +951,7 @@
                 return g.status !== 'final' && (g.visiteur === equipe || g.local === equipe);
             });
             if (!games.length) { alert('Aucun match à venir pour les ' + (TEAM_NAMES[equipe]||equipe) + '.'); return; }
-            downloadIcs(buildIcs(games, 'LBMA 2026 — ' + (TEAM_NAMES[equipe]||equipe)), 'lbma-2026-' + equipe.toLowerCase() + '.ics');
+            downloadIcs(buildIcs(games, 'LBMA ' + SAISON + ' — ' + (TEAM_NAMES[equipe]||equipe)), 'lbma-' + SAISON + '-' + equipe.toLowerCase() + '.ics');
             closeAllPopups();
         }
 
@@ -970,7 +972,7 @@
             var url = URL.createObjectURL(blob);
             var a = document.createElement('a');
             a.href = url;
-            a.download = 'lbma-calendrier-2026.csv';
+            a.download = 'lbma-calendrier-' + SAISON + '.csv';
             a.click();
             URL.revokeObjectURL(url);
         }

@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
     <script src="assets/js/lbma-jeton.js"></script>
+    <script src="assets/js/lbma-saison.js"></script>
     <script src="assets/js/lbma-photo.js"></script>
     <script src="assets/js/lbma-dans-admin.js"></script>
   <meta charset="UTF-8">
@@ -398,12 +399,13 @@ const EQ_META  = {
 function buildYearDropdown() {
   const sel = document.getElementById('eqYearSelect');
   if (sel.options.length > 0) return; // déjà rempli
-  const currentYear = new Date().getFullYear();
-  // 1976 = fondation LBMA jusqu'à année courante
-  for (let y = currentYear; y >= 1976; y--) {
+  // Saison active par défaut ; l'année du calendrier reste offerte pour préparer la prochaine saison.
+  const active = parseInt(window.LBMA_SAISON, 10);
+  for (let y = Math.max(active, new Date().getFullYear()); y >= 1976; y--) {
     const opt = document.createElement('option');
     opt.value = y;
-    opt.textContent = y === currentYear ? y + ' (courante)' : y;
+    opt.textContent = y === active ? y + ' (courante)' : y;
+    opt.selected = (y === active);
     sel.appendChild(opt);
   }
 }
@@ -783,7 +785,7 @@ async function savePlayer(sid) {
   saveBtn.disabled = true;
   card.classList.add('saving');
 
-  // Update joueurs_liste WHERE nom = player AND saison = 2026
+  // Update joueurs_liste WHERE nom = player AND saison = saison active (les lignes des autres saisons ne bougent pas)
   const { error } = await sb.from('joueurs_liste')
     .update({ photo_url, note_bio, numero_chandail, position })
     .eq('nom', nom)
