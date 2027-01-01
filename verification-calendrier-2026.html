@@ -59,6 +59,8 @@ body{font-family:'Work Sans',sans-serif;background:#0d1117;color:#e6edf3;min-hei
 .spinner{text-align:center;padding:3rem;font-family:'Oswald',sans-serif;color:#888;font-size:1.1rem}
 .btn-refresh{padding:.5rem 1rem;font-family:'Oswald',sans-serif;font-size:.85rem;border:2px solid #D4AF37;background:transparent;color:#D4AF37;cursor:pointer;border-radius:3px}
 .btn-refresh:hover{background:#D4AF37;color:#1A1A1A}
+.choix-saison{display:flex;align-items:center;gap:.5rem;font-family:'Oswald',sans-serif;font-size:.9rem;color:#ccc}
+.choix-saison select{padding:.5rem .6rem;font:inherit;font-size:1rem;border:2px solid #D4AF37;background:#161b22;color:#e6edf3;border-radius:3px}
 </style>
 </head>
 <body>
@@ -67,7 +69,8 @@ body{font-family:'Work Sans',sans-serif;background:#0d1117;color:#e6edf3;min-hei
     <h1 class="hors-admin">🥎 Vérification Calendrier — LBMA</h1>
     <p id="headerSub">Chargement depuis Supabase...</p>
   </div>
-  <div style="display:flex;gap:.75rem;align-items:center">
+  <div style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap">
+    <label class="choix-saison">Saison <select id="saisonSelect" onchange="loadAndRender()"></select></label>
     <button class="btn-refresh" onclick="loadAndRender()">🔄 Recharger</button>
     <a class="hors-admin" href="admin.html" style="font-family:Oswald,sans-serif;color:#D4AF37;text-decoration:none;font-size:.9rem">← Admin</a>
   </div>
@@ -100,11 +103,11 @@ body{font-family:'Work Sans',sans-serif;background:#0d1117;color:#e6edf3;min-hei
           <th>Équipe</th>
           <th>À domicile</th>
           <th>En visite</th>
-          <th class="sep">Ven 18h30<br><span style="font-size:.65rem;color:#888">(1re partie)</span></th>
-          <th>Ven 20h10<br><span style="font-size:.65rem;color:#888">(2e partie)</span></th>
-          <th>Ven 21h50<br><span style="font-size:.65rem;color:#888">(3e partie)</span></th>
-          <th class="sep">Sam 09h00<br><span style="font-size:.65rem;color:#888">(1re partie)</span></th>
-          <th>Sam 10h45<br><span style="font-size:.65rem;color:#888">(2e partie)</span></th>
+          <th class="sep">Ven 18H30<br><span style="font-size:.65rem;color:#888">(1re partie)</span></th>
+          <th>Ven 20H00<br><span style="font-size:.65rem;color:#888">(2e partie)</span></th>
+          <th>Ven 21H30<br><span style="font-size:.65rem;color:#888">(3e partie)</span></th>
+          <th class="sep">Sam 09H00<br><span style="font-size:.65rem;color:#888">(1re partie)</span></th>
+          <th>Sam 10H45<br><span style="font-size:.65rem;color:#888">(2e partie)</span></th>
         </tr></thead>
         <tbody id="detailBody"></tbody>
       </table>
@@ -118,9 +121,9 @@ const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJ
 
 const TEAMS    = ['AIGLES','CONDORS','DUCS','FAUCONS','HARFANGS','VAUTOURS'];
 const COLORS   = {AIGLES:'#FF8C00',CONDORS:'#124FB2',DUCS:'#006400',FAUCONS:'#CC0000',HARFANGS:'#929292',VAUTOURS:'#330072'};
-const SLOTS    = ['domicile','visite','ven_1830','ven_2010','ven_2150','sam_0900','sam_1045'];
-const SLOT_LABELS = {domicile:'À domicile',visite:'En visite',ven_1830:'Ven 18h30',ven_2010:'Ven 20h10',ven_2150:'Ven 21h50',sam_0900:'Sam 09h00',sam_1045:'Sam 10h45'};
-const BAR_COLORS  = {domicile:'#D4AF37',visite:'#5BA4E6',ven_1830:'#28a745',ven_2010:'#ffc107',ven_2150:'#CC0000',sam_0900:'#17a2b8',sam_1045:'#9b59b6'};
+const SLOTS    = ['domicile','visite','ven_1830','ven_2000','ven_2130','sam_0900','sam_1045'];
+const SLOT_LABELS = {domicile:'À domicile',visite:'En visite',ven_1830:'Ven 18H30',ven_2000:'Ven 20H00',ven_2130:'Ven 21H30',sam_0900:'Sam 09H00',sam_1045:'Sam 10H45'};
+const BAR_COLORS  = {domicile:'#D4AF37',visite:'#5BA4E6',ven_1830:'#28a745',ven_2000:'#ffc107',ven_2130:'#CC0000',sam_0900:'#17a2b8',sam_1045:'#9b59b6'};
 
 async function sbFetch(path) {
   const res = await fetch(SB_URL + '/rest/v1/' + path, {
@@ -130,20 +133,19 @@ async function sbFetch(path) {
   return res.json();
 }
 
+// La base écrit « 18H30 » ; on accepte aussi « 18h30 », « 9H00 » ou « 18:30 ».
+function heureNorm(h) {
+  const m = String(h || '').trim().match(/^(\d{1,2})\s*[hH:]\s*(\d{2})/);
+  return m ? m[1].padStart(2, '0') + 'H' + m[2] : String(h || '?');
+}
+
+const CRENEAUX = {
+  5: {'18H30':'ven_1830', '20H00':'ven_2000', '21H30':'ven_2130'}, // vendredi
+  6: {'09H00':'sam_0900', '10H45':'sam_1045'}                      // samedi
+};
 function getSlot(game) {
-  const d = new Date(game.date + 'T12:00:00');
-  const wd = d.getDay(); // 0=dim, 5=ven, 6=sam
-  const h = game.heure;
-  if (wd === 5) {
-    if (h === '18h30') return 'ven_1830';
-    if (h === '20h10') return 'ven_2010';
-    if (h === '21h50') return 'ven_2150';
-  }
-  if (wd === 6) {
-    if (h === '09h00') return 'sam_0900';
-    if (h === '10h45') return 'sam_1045';
-  }
-  return null;
+  const jour = new Date(game.date + 'T12:00:00').getDay();
+  return (CRENEAUX[jour] || {})[heureNorm(game.heure)] || null;
 }
 
 function isSpecial(game) {
@@ -161,8 +163,8 @@ function buildStats(games) {
   const stats = {};
   const detail = {};
   TEAMS.forEach(t => {
-    stats[t] = {domicile:0, visite:0, ven_1830:0, ven_2010:0, ven_2150:0, sam_0900:0, sam_1045:0};
-    detail[t] = {domicile:[], visite:[], ven_1830:[], ven_2010:[], ven_2150:[], sam_0900:[], sam_1045:[]};
+    stats[t] = {domicile:0, visite:0, ven_1830:0, ven_2000:0, ven_2130:0, sam_0900:0, sam_1045:0};
+    detail[t] = {domicile:[], visite:[], ven_1830:[], ven_2000:[], ven_2130:[], sam_0900:[], sam_1045:[]};
   });
 
   games.forEach(g => {
@@ -210,19 +212,20 @@ function detailHtml(t, sl, detail) {
   return html;
 }
 
-function render(games) {
+function render(games, saison) {
   const regular = games.filter(g => !isSpecial(g));
   const special  = games.filter(g => isSpecial(g));
-  const saison   = games.length > 0 ? (games[0].saison || window.LBMA_SAISON) : window.LBMA_SAISON;
+  const hors     = regular.filter(g => !getSlot(g));
+  const classes  = regular.length - hors.length;
   const { stats, detail } = buildStats(games);
 
   // Header
   document.getElementById('headerSub').textContent =
-    'Saison ' + saison + ' — ' + regular.length + ' matchs réguliers + ' + special.length + ' jours fériés = ' + games.length + ' total';
+    'Saison ' + saison + ' — ' + regular.length + ' matchs réguliers + ' + special.length + ' spéciaux = ' + games.length + ' total';
 
   // Notes
   const noteArea = document.getElementById('noteArea');
-  const slotsEcart = ['ven_1830','ven_2010','ven_2150','sam_0900','sam_1045'];
+  const slotsEcart = ['ven_1830','ven_2000','ven_2130','sam_0900','sam_1045'];
   const ecarts = slotsEcart.map(sl => {
     const vals = TEAMS.map(t => stats[t][sl]);
     return Math.max(...vals) - Math.min(...vals);
@@ -230,15 +233,41 @@ function render(games) {
   const maxEcart = Math.max(...ecarts);
   const totalEcart = ecarts.reduce((a,b) => a+b, 0);
 
-  let noteOkHtml = maxEcart <= 2
-    ? '✅ Calendrier équilibré — écart max = <strong>' + maxEcart + '</strong> sur tous les créneaux. Score total: <strong>' + totalEcart + '</strong>.'
-    : '⚠️ Écart max = <strong>' + maxEcart + '</strong> — des inégalités subsistent.';
+  const nomEq = t => t.charAt(0) + t.slice(1).toLowerCase();
+  // Créneaux où l'écart dépasse 2, avec les équipes qui en ont le plus et le moins
+  const inegaux = slotsEcart.filter((sl, i) => ecarts[i] > 2).map(sl => {
+    const vals = TEAMS.map(t => stats[t][sl]), ma = Math.max(...vals), mi = Math.min(...vals);
+    const qui = v => TEAMS.filter(t => stats[t][sl] === v).map(nomEq).join(', ') + ' ' + v;
+    return SLOT_LABELS[sl] + ' (' + qui(ma) + ' ; ' + qui(mi) + ')';
+  });
+
+  let etat, texte;
+  if (!classes) {
+    etat = 'note-err';
+    texte = games.length
+      ? '❌ Aucun match n\'est classé dans un créneau : l\'équilibre ne peut pas être vérifié.'
+      : '❌ Aucun match dans la base pour la saison ' + saison + '.';
+  } else if (maxEcart > 2) {
+    etat = 'note-err';
+    texte = '⚠️ Écart max = <strong>' + maxEcart + '</strong> : ' + inegaux.join(', ') + '.';
+  } else {
+    etat = hors.length ? 'note-warn' : 'note-ok';
+    texte = (hors.length ? 'Matchs classés équilibrés' : '✅ Calendrier équilibré') + ' : écart max = <strong>' + maxEcart + '</strong> sur tous les créneaux. Score total : <strong>' + totalEcart + '</strong>.';
+  }
+
+  let horsHtml = '';
+  if (hors.length) {
+    const compte = {};
+    hors.forEach(g => { const c = fmtDate(g.date).slice(0, 3) + ' ' + heureNorm(g.heure); compte[c] = (compte[c] || 0) + 1; });
+    horsHtml = '<div class="note note-warn">⚠️ <strong>' + hors.length + '</strong> match' + (hors.length > 1 ? 's' : '') + ' hors créneau, non compté' + (hors.length > 1 ? 's' : '') + ' dans l\'équilibre des heures : ' +
+      Object.keys(compte).sort().map(c => c + ' (' + compte[c] + ')').join(', ') + '.</div>';
+  }
 
   noteArea.innerHTML =
-    '<div class="note note-warn" style="margin-bottom:.5rem">⚠️ Jours fériés exclus de l\'analyse (' +
-    [...new Set(special.map(g => g.special))].join(', ') +
-    ') — <strong>' + regular.length + '</strong> matchs réguliers analysés sur <strong>' + games.length + '</strong> au total. Cliquer sur un chiffre pour voir le détail.</div>' +
-    '<div class="note ' + (maxEcart <= 2 ? 'note-ok' : 'note-err') + '" style="margin-bottom:1rem">' + noteOkHtml + '</div>';
+    (games.length ? '<div class="note note-warn">' + (special.length ? 'Journées spéciales exclues de l\'analyse (' + [...new Set(special.map(g => g.special))].join(', ') + '). ' : '') +
+      '<strong>' + regular.length + '</strong> matchs réguliers analysés sur <strong>' + games.length + '</strong>, dont <strong>' + classes + '</strong> classés dans un créneau. Cliquer sur un chiffre pour voir le détail.</div>' : '') +
+    horsHtml +
+    '<div class="note ' + etat + '" style="margin-bottom:1rem">' + texte + '</div>';
 
   // Max vals for bar widths
   const maxVals = {};
@@ -309,9 +338,26 @@ function render(games) {
   document.getElementById('detailTable').style.display = 'block';
 }
 
+// Menu des saisons : toutes celles qui ont des matchs, la saison active par défaut
+async function remplirSaisons() {
+  const sel = document.getElementById('saisonSelect');
+  if (sel.options.length) return;
+  const [info, lignes] = await Promise.all([
+    sbFetch('saison_info?select=cle,valeur&cle=eq.saison_active'),
+    sbFetch('matchs_regulier?select=saison&order=saison.desc')
+  ]);
+  const active = String(info.length > 0 ? info[0].valeur : window.LBMA_SAISON);
+  const saisons = [...new Set([active, ...lignes.map(l => String(l.saison))])].sort().reverse();
+  sel.innerHTML = saisons.map(s => '<option value="' + s + '">' + s + '</option>').join('');
+  sel.value = active;
+}
+
+let demande = 0; // si on change vite de saison, seule la dernière demande s'affiche
 async function loadAndRender() {
+  const no = ++demande;
   // Reset spinners
   document.getElementById('spinnerResume').style.display = 'block';
+  document.getElementById('spinnerResume').textContent = document.getElementById('spinnerDetail').textContent = '⏳ Chargement des données...';
   document.getElementById('resumeGrid').style.display = 'none';
   document.getElementById('spinnerDetail').style.display = 'block';
   document.getElementById('detailTable').style.display = 'none';
@@ -319,14 +365,15 @@ async function loadAndRender() {
   document.getElementById('headerSub').textContent = 'Chargement depuis Supabase...';
 
   try {
-    // Lire la saison active
-    const saisonData = await sbFetch('saison_info?select=cle,valeur&cle=eq.saison_active');
-    const saison = saisonData.length > 0 ? saisonData[0].valeur : window.LBMA_SAISON;
+    await remplirSaisons();
+    const saison = document.getElementById('saisonSelect').value;
 
     // Charger les matchs
     const games = await sbFetch('matchs_regulier?saison=eq.' + saison + '&order=date.asc,heure.asc');
-    render(games);
+    if (no !== demande) return;
+    render(games, saison);
   } catch(e) {
+    if (no !== demande) return;
     document.getElementById('noteArea').innerHTML =
       '<div class="note note-err">❌ Erreur de chargement Supabase: ' + e.message + '</div>';
     document.getElementById('spinnerResume').textContent = '❌ Erreur — cliquer sur Recharger';
