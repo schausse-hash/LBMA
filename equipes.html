@@ -334,7 +334,11 @@
             } catch(e) {}
             
             // Merge all seasons
-            const allSaisons = [...new Set([...supabaseSaisons, ...JSON_SEASONS])].sort((a,b) => b.localeCompare(a));
+            // Une saison en préparation (joueurs 2027 déjà copiés dans l'admin) reste cachée au public
+            // tant que saison_active n'a pas basculé : sinon la page annonçait « Repêchage en cours ».
+            const active = String((await window.LBMA_SAISON_PRETE) || window.LBMA_SAISON);
+            const allSaisons = [...new Set([...supabaseSaisons, ...JSON_SEASONS])].map(String)
+                .filter(s => s <= active).sort((a,b) => b.localeCompare(a));
             latestSeason = allSaisons[0] || '';
             
             sel.innerHTML = allSaisons.map((s, i) => {

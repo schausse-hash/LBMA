@@ -494,7 +494,7 @@
                     <a href="joueurs.html" target="_blank" class="btn btn-primary" style="text-decoration:none">🌐 Voir Page Publique</a>
                     <div style="margin-left:auto;display:flex;gap:.4rem">
     <button class="btn btn-secondary" onclick="printJoueursList()">🖨️ Imprimer Liste</button>
-    <button class="btn btn-secondary" onclick="window.open('joueurs-repechage-print.html','_blank')" style="background:#5a6b3a;color:white;border-color:#5a6b3a">📋 Liste par cotes</button>
+    <button class="btn btn-secondary" onclick="window.open('joueurs-repechage-print.html?saison='+encodeURIComponent(joueursList.saison||SAISON_ACTIVE),'_blank')" style="background:#5a6b3a;color:white;border-color:#5a6b3a">📋 Liste par cotes</button>
     <button class="btn btn-secondary" onclick="exportJoueursExcel()" style="background:#217346;color:white;border-color:#217346">📊 Exporter Excel</button>
 </div>
                 </div>
@@ -677,7 +677,7 @@
             <!-- ALERTES DYNAMIQUES -->
             <div class="content-box" style="border:2px solid var(--accent);margin-bottom:1rem">
                 <h2 style="color:var(--accent)">🚨 Alertes &amp; Bannières (calendrier public)</h2>
-                <p style="font-size:.8rem;color:#666;margin-bottom:.75rem">Les alertes actives s'affichent automatiquement en haut du calendrier public. Le bouton 📱 SMS envoie un texto à tous les joueurs 2026.</p>
+                <p style="font-size:.8rem;color:#666;margin-bottom:.75rem">Les alertes actives s'affichent automatiquement en haut du calendrier public. Le bouton 📱 SMS envoie un texto à tous les joueurs <span class="lbma-saison">2026</span>.</p>
 
                 <div id="alertesList" style="margin-bottom:1rem"></div>
 
@@ -765,7 +765,7 @@
             <div id="calSeries" style="display:none">
                 <!-- TABLEAU DE BORD SÉRIES -->
                 <div class="content-box" style="border-top:none;background:linear-gradient(135deg,#1a1a1a,#2D5A8A);color:white;border-color:var(--gold)">
-                    <h2 style="color:var(--gold)">🏆 Tableau des Séries 2026</h2>
+                    <h2 style="color:var(--gold)">🏆 Tableau des Séries <span class="lbma-saison">2026</span></h2>
                     <a href="stats-series-live.html" class="btn btn-warning" style="text-decoration:none;display:inline-block;margin-bottom:.75rem;background:var(--gold);color:var(--dark)">🏆 Pointer une partie de séries</a>
                     <p style="font-size:.85rem;opacity:.8;margin-bottom:1rem">
                         <strong>Structure :</strong> R1 = #4vs#5 et #3vs#6 (2 de 3) → R2 = #1 vs gagnant bas, #2 vs gagnant haut (2 de 3) → Finale (3 de 5)<br>
@@ -1438,7 +1438,7 @@
                     <label style="font-family:'Oswald',sans-serif;text-transform:uppercase;font-size:.85rem;color:var(--primary);display:block;margin-bottom:.4rem">
                         Sujet du courriel *
                     </label>
-                    <input id="mailSubject" type="text" placeholder="Ex: Repêchage LBMA 2026 — Information importante"
+                    <input id="mailSubject" type="text" placeholder="Ex: Repêchage LBMA — Information importante"
                         style="width:100%;padding:.75rem 1rem;border:2px solid var(--dark);font-size:1rem;background:var(--cream);font-family:'Work Sans',sans-serif">
                 </div>
 
@@ -1480,7 +1480,7 @@
             <!-- ─── FICHES DE VÉRIFICATION ─── -->
             <div style="border-top:2px solid var(--cream);margin-top:2rem;padding-top:1.5rem">
                 <h2 style="font-family:'Oswald',sans-serif;font-size:1.1rem;color:var(--primary);margin-bottom:.5rem">
-                    📋 Fiches de vérification — Saison 2026
+                    📋 Fiches de vérification — Saison <span class="lbma-saison">2026</span>
                 </h2>
                 <p style="font-size:.85rem;color:#666;margin-bottom:1rem">
                     Envoie à chaque joueur un lien personnel pour qu'il corrige et complète ses coordonnées dans Supabase. Les joueurs inactifs (lâchés) ne reçoivent pas de fiche.
@@ -1806,7 +1806,7 @@
         };
         
         let session, users, temple, reglements, presse, calendrier, joueursList, archivesJoueurs, contacts, confirmCb;
-        let SAISON_ACTIVE = 2026; // sera mis à jour depuis saison_info au démarrage
+        let SAISON_ACTIVE = parseInt(window.LBMA_SAISON, 10); // saison active (assets/js/lbma-saison.js), confirmée par saison_info au démarrage
 
         const defUsers = []; // Users now loaded from Supabase admin_users table
         const defTemple = {batisseurs:[{id:1,nom:"Robert Auclair",description:"Fondateur"}]};
@@ -2045,12 +2045,15 @@
 
         
         function updateJoueursSaisonDisplay(){
-            const saison = joueursList?.saison || '2026';
+            const saison = joueursList?.saison || String(SAISON_ACTIVE);
             document.getElementById('joueursSaison').textContent = saison;
             const sel = document.getElementById('joueursSaisonSelect');
             if(sel){ assurerOptionSaison(sel, saison); sel.value = saison; }
             const badge = document.getElementById('joueursSaisonBadge');
-            if(badge) badge.style.display = (saison !== String(SAISON_ACTIVE)) ? 'inline-block' : 'none';
+            if(badge){
+                badge.style.display = (saison !== String(SAISON_ACTIVE)) ? 'inline-block' : 'none';
+                badge.textContent = parseInt(saison) > SAISON_ACTIVE ? '🗓️ EN PRÉPARATION' : '📚 ARCHIVE';
+            }
         }
 
         function changeJoueursSaison(){
@@ -2126,7 +2129,7 @@
         }
 
         async function loadCalendrier() {
-            const saison = document.getElementById('calSaison')?.value || 2026;
+            const saison = document.getElementById('calSaison')?.value || SAISON_ACTIVE;
             try {
                 const res = await sbFetch(`matchs_regulier?saison=eq.${saison}&order=date.asc,heure.asc`, { headers: { 'Range': '0-999' } });
                 calGames = res.ok ? await res.json() : [];
@@ -2868,7 +2871,7 @@ window.exportJoueursExcel = async function(){
     if(!joueursList || !joueursList.joueurs || joueursList.joueurs.length === 0){
         alert('Aucun joueur à exporter.'); return;
     }
-    const saison = joueursList.saison || '2026';
+    const saison = joueursList.saison || String(SAISON_ACTIVE);
 
     // Appliquer les mêmes filtres que l'affichage actuel
     const search = (document.getElementById('adminSearchJoueur')?.value || '').toLowerCase();
@@ -2957,7 +2960,7 @@ window.exportJoueursExcel = async function(){
             }
         
             
-            const saison = joueursList.saison || '2026';
+            const saison = joueursList.saison || String(SAISON_ACTIVE);
             let joueurs = [...joueursList.joueurs].sort((a,b) => a.nom.localeCompare(b.nom));
             
             // Appliquer les filtres actifs
@@ -3144,7 +3147,7 @@ window.exportJoueursExcel = async function(){
             if(!nom) return toast('Nom requis!', 'danger');
             
             const data = {
-                saison: joueursList.saison || '2026',
+                saison: joueursList.saison || String(SAISON_ACTIVE),
                 nom: nom.toUpperCase(),
                 cote: parseInt(document.getElementById('joueurListCote').value),
                 role: document.getElementById('joueurListRole').value,
@@ -3225,26 +3228,40 @@ window.exportJoueursExcel = async function(){
         }
         
         async function nouvelleSaisonJoueurs(){
-            const saisonActuelle = joueursList.saison || '2025';
-            const nouvelleSaison = prompt('Année de la nouvelle saison:', String(parseInt(saisonActuelle) + 1));
+            const source = String(joueursList.saison || SAISON_ACTIVE);
+            const nouvelleSaison = prompt('Année de la nouvelle saison:', String(parseInt(source) + 1));
             if(!nouvelleSaison || !/^\d{4}$/.test(nouvelleSaison)) return;
+            if(nouvelleSaison === source){
+                toast('La liste affichée est déjà celle de ' + source + '. Choisis d\'abord la saison à copier.', 'danger');
+                return;
+            }
             
             // Vérifier si la saison existe déjà
-            const check = await sbFetch('joueurs_liste?saison=eq.' + nouvelleSaison + '&select=id', { headers: { 'Range': '0-0' } });
-            const existing = check.ok ? await check.json() : [];
+            let existants = [];
+            try {
+                existants = await idsJoueursSaison(nouvelleSaison);
+            } catch(e) {
+                toast('Impossible de vérifier la saison ' + nouvelleSaison + '. Rien n\'a été copié.', 'danger');
+                return;
+            }
             
-            if(existing.length > 0){
-                confirm('La saison ' + nouvelleSaison + ' existe déjà (' + existing.length + '+ joueurs). Voulez-vous la remplacer?', async () => {
-                    await sbFetch('joueurs_liste?saison=eq.' + nouvelleSaison, { method: 'DELETE' });
-                    await copyJoueursToSaison(nouvelleSaison);
-                });
+            if(existants.length > 0){
+                confirm('La saison ' + nouvelleSaison + ' contient déjà ' + existants.length + ' joueurs. Les remplacer par une nouvelle copie de ' + source + '? Les changements faits dans la liste ' + nouvelleSaison + ' (cotes, retraits, nouveaux joueurs) seront perdus.', () => copyJoueursToSaison(nouvelleSaison, existants));
             } else {
-                await copyJoueursToSaison(nouvelleSaison);
+                await copyJoueursToSaison(nouvelleSaison, []);
             }
         }
         
-        async function copyJoueursToSaison(nouvelleSaison){
-            // Copier tous les joueurs de la saison actuelle vers la nouvelle
+        async function idsJoueursSaison(saison){
+            const r = await sbFetch('joueurs_liste?saison=eq.' + saison + '&select=id', { headers: { 'Range': '0-999' } });
+            if(!r.ok) throw new Error('HTTP ' + r.status);
+            return (await r.json()).map(j => j.id);
+        }
+        
+        // Copie les joueurs actifs de la liste affichée vers la nouvelle saison. L'ancienne saison n'est
+        // jamais modifiée : les cartes des saisons passées y lisent photo, bio, numéro et position.
+        // `anciens` : ids de la liste à remplacer, supprimés seulement une fois la copie réussie.
+        async function copyJoueursToSaison(nouvelleSaison, anciens){
             // On copie tout ce qui suit le joueur d'une saison a l'autre : coordonnees, photo, numero, position, bio.
             // (Pas l'id ni created_at; 'equipe' n'existe pas dans joueurs_liste, l'equipe vient du repechage.)
             const joueurs = joueursList.joueurs.filter(j => j.actif !== false).map(j => ({
@@ -3256,19 +3273,41 @@ window.exportJoueursExcel = async function(){
                 photo_url: j.photo_url || null, note_bio: j.note_bio || null,
                 numero_chandail: j.numero_chandail ?? null, position: j.position || null
             }));
-            
-            // Insert par batch de 20
-            for(let i = 0; i < joueurs.length; i += 20){
-                const batch = joueurs.slice(i, i + 20);
-                await sbFetch('joueurs_liste', { method: 'POST', body: JSON.stringify(batch) });
+            if(joueurs.length === 0){
+                toast('Aucun joueur actif dans la liste affichée. Rien n\'a été copié.', 'danger');
+                return;
             }
             
-            joueursList.saison = nouvelleSaison;
-            assurerOptionSaison(document.getElementById('joueursSaisonSelect'), nouvelleSaison);
-            document.getElementById('joueursSaisonSelect').value = nouvelleSaison;
+            // Un seul envoi : la base accepte tous les joueurs ou aucun (jamais une liste à moitié copiée)
+            let copie = false;
+            try {
+                copie = (await sbFetch('joueurs_liste', { method: 'POST', body: JSON.stringify(joueurs) })).ok;
+            } catch(e) { console.error('Nouvelle saison:', e); }
+            if(!copie){
+                toast('La copie vers ' + nouvelleSaison + ' a échoué. Recharge la page et vérifie la liste ' + nouvelleSaison + ' avant de recommencer.', 'danger');
+                return;
+            }
+            
+            if(anciens.length > 0){
+                try {
+                    await sbFetch('joueurs_liste?id=in.(' + anciens.join(',') + ')', { method: 'DELETE' });
+                } catch(e) { console.error('Nouvelle saison, anciens:', e); }
+            }
+            
+            // Recompter dans la base avant d'annoncer un succès
+            let total = -1;
+            try { total = (await idsJoueursSaison(nouvelleSaison)).length; } catch(e) {}
+            
+            joueursList = { saison: nouvelleSaison, joueurs: [] };
             updateJoueursSaisonDisplay();
-            loadJoueursList();
-            toast('Saison ' + nouvelleSaison + ' créée avec ' + joueurs.length + ' joueurs! Modifiez selon le repêchage.', 'success');
+            await loadJoueursList();
+            if(total === joueurs.length){
+                toast('Saison ' + nouvelleSaison + ' créée avec ' + total + ' joueurs! Modifiez selon le repêchage.', 'success');
+            } else if(total < 0){
+                toast('Joueurs copiés, mais le compte n\'a pas pu être vérifié. Vérifie la liste ' + nouvelleSaison + '.', 'danger');
+            } else {
+                toast('Attention : ' + total + ' joueurs dans la liste ' + nouvelleSaison + ' au lieu de ' + joueurs.length + '. Vérifie les doublons.', 'danger');
+            }
         }
         
         function renderArchivesJoueursList(){
@@ -4294,7 +4333,7 @@ window.exportJoueursExcel = async function(){
             var statusEl = document.getElementById('calDataStatus');
             var outputEl = document.getElementById('calDataOutput');
             var copyBtn = document.getElementById('btnCopyCalData');
-            var saison = document.getElementById('calSaison') ? document.getElementById('calSaison').value : '2026';
+            var saison = document.getElementById('calSaison') ? document.getElementById('calSaison').value : String(SAISON_ACTIVE);
 
             statusEl.innerHTML = '<span style="color:#888">⏳ Chargement depuis Supabase...</span>';
             outputEl.style.display = 'none';

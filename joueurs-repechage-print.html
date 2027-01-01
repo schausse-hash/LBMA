@@ -95,7 +95,7 @@
     <div class="doc-header">
         <img src="logo-lbma.jpg" alt="LBMA">
         <div class="doc-title">
-            <h1>Joueurs — Repêchage <span class="lbma-saison">2026</span></h1>
+            <h1>Joueurs — Repêchage <span id="saisonListe"></span></h1>
             <p id="docSubtitle">Classement par cote</p>
         </div>
         <div class="doc-date" id="docDate"></div>
@@ -113,7 +113,11 @@
 <script>
 const SB_URL = 'https://xgyskiatppgaeaamjhxr.supabase.co';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhneXNraWF0cHBnYWVhYW1qaHhyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA0OTgxNTQsImV4cCI6MjA4NjA3NDE1NH0.67KCcUWlJij-scDoCUvZpkiCle5-mHVmy-inRk96Tac';
-const SAISON = window.LBMA_SAISON; // saison active (assets/js/lbma-saison.js)
+// ?saison=2027 : la liste affichée dans l'admin (ex. préparation du repêchage). Sinon, la saison active.
+const SAISON_DEMANDEE = new URLSearchParams(location.search).get('saison');
+const SAISON = /^\d{4}$/.test(SAISON_DEMANDEE || '') ? SAISON_DEMANDEE : window.LBMA_SAISON;
+document.title = 'Joueurs Repêchage ' + SAISON + ' — LBMA';
+document.getElementById('saisonListe').textContent = SAISON;
 
 async function sb(path) {
     const res = await fetch(SB_URL + '/rest/v1/' + path, {

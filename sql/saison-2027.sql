@@ -7,9 +7,10 @@
 -- Début de saison : samedi 8 mai 2027. Calendrier 2026 décalé de 364 jours
 -- (les vendredis restent des vendredis), Fête nationale gardée au 24 juin.
 --
---   ÉTAPE 1 — cet hiver, sans risque (n'affecte que le texte « repêchage »)
+--   ÉTAPE 1 — cet hiver : remplacée par sql/preparation-2027-2027-01-01.sql
+--             (texte du repêchage + copie des joueurs 2026 vers 2027 + règlement)
 --   ÉTAPE 2 — le matin du repêchage, APRÈS avoir créé les joueurs 2027
---             dans l'admin (« Nouvelle Saison ») : calendrier + séries + saison active
+--             (sql/preparation-2027-2027-01-01.sql) : calendrier + séries + saison active
 --   ÉTAPE 3 — vérification
 --   ÉTAPE 4 — retour arrière (seulement si problème)
 -- =====================================================================
@@ -32,7 +33,7 @@ update saison_info set valeur = '17 avril 2027 au Cerf Blanc' where cle = 'repec
 
 -- ---------------------------------------------------------------------
 -- ÉTAPE 2 — Le matin du repêchage 2027
--- Prérequis : admin → Joueurs (Liste) → « Nouvelle Saison » 2027 déjà fait
+-- Prérequis : joueurs 2027 déjà créés (sql/preparation-2027-2027-01-01.sql)
 -- (la requête ci-dessous s'arrête sinon).
 -- ---------------------------------------------------------------------
 do $saison2027$
